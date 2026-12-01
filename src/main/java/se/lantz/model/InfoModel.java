@@ -86,7 +86,8 @@ public class InfoModel extends AbstractModel implements CommonInfoModel
     this.title = title.replaceAll("`", "'").trim();
     if (!Objects.equals(old, title))
     {
-      notifyChange();
+      //Notify with explicit values to be able to react on this in ChromeTabManager.
+      notifyChange("title", old, title);
     }
   }
 

@@ -11,7 +11,6 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -81,6 +80,7 @@ import se.lantz.manager.pcuae.ZesaruxModeInstallManager;
 import se.lantz.model.MainViewModel;
 import se.lantz.model.data.GameListData;
 import se.lantz.model.data.GameView;
+import se.lantz.util.ChromeTabManager;
 import se.lantz.util.ExceptionHandler;
 import se.lantz.util.FileManager;
 import se.lantz.util.ManagerVersionChecker;
@@ -206,6 +206,7 @@ public class MenuManager
 
   private Map<String, String> resourcesMap = new LinkedHashMap<>();
   private Map<String, String> resourcesSearchUrlMap = new LinkedHashMap<>();
+  private ChromeTabManager tabManager;
 
   public MenuManager(final MainViewModel uiModel)
   {
@@ -234,23 +235,32 @@ public class MenuManager
     uiModel.setSavedStatesManager(savedStatesManager);
     setupResourcesMap();
     setupMenues();
+    this.tabManager = new ChromeTabManager(uiModel, resourcesSearchUrlMap);
   }
 
   private void setupResourcesMap()
   {
-    resourcesMap.put("mobygames.com", "https://www.mobygames.com/platform/c64/");
+    resourcesMap.put("breadbindb.8bitcavern.de", "https://breadbindb.8bitcavern.de/");
+    resourcesMap.put("csdb.dk", "https://csdb.dk/");
     resourcesMap.put("gb64.com", "https://gb64.com/search.php?h=0");
     resourcesMap.put("lemon64.com", "https://www.lemon64.com/games/");
-    resourcesMap.put("c64.com", "https://www.c64.com/");
+    resourcesMap.put("mobygames.com", "https://www.mobygames.com/platform/c64/");
     resourcesMap.put("retrocollector.org", "https://retrocollector.org/");
+    resourcesMap.put("c64.com", "https://www.c64.com/");
     resourcesMap.put("web.archive.org (Vic 20)",
                      "https://web.archive.org/web/20100530121115/http:/www.6502dude.com/cbm/vic20/arma/0to9taps.html");
     //Setup the sites that have specific search URL:s for searching on game title
-    resourcesSearchUrlMap.put("https://www.mobygames.com/platform/c64/", "https://www.mobygames.com/search/?q={0}");
+    resourcesSearchUrlMap.put("https://www.mobygames.com/platform/c64/",
+                              "https://www.mobygames.com/search/?q=/g%20{0}");
     resourcesSearchUrlMap.put("https://gb64.com/search.php?h=0",
                               "https://gb64.com/search.php?f=0&t=2&s={0}&b=Go%21&d=18&h=1&a=0");
     resourcesSearchUrlMap.put("https://www.lemon64.com/games/",
                               "https://www.lemon64.com/games/list.php?list_title={0}");
+    resourcesSearchUrlMap.put("https://breadbindb.8bitcavern.de/", "https://breadbindb.8bitcavern.de/#{0}");
+    resourcesSearchUrlMap.put("https://csdb.dk/", "https://csdb.dk/search/?seinsel=releases&search={0}");
+    resourcesSearchUrlMap
+      .put("https://retrocollector.org/",
+           "https://retrocollector.org/index.php?page=1&system={1}&media=123456789ABYZ&type=0123Z&col=01234&publisher=-1&title={0}&region=-1&box=-1");
   }
 
   public void triggerExit()
@@ -358,6 +368,8 @@ public class MenuManager
     resourcesMap.forEach((key, value) -> {
       resourcesMenu.add(getResourcesItem(key, value));
     });
+    //Add separator between the sites with searches and the rest.
+    resourcesMenu.add(new JSeparator(), 6);
   }
 
   private InsetsMenuItem getResourcesItem(String text, String url)
@@ -365,36 +377,32 @@ public class MenuManager
     InsetsMenuItem item = new InsetsMenuItem(text);
     item.addActionListener(e -> {
       String title = uiModel.getCurrentGameDetails().getTitle();
+      boolean isC64 = uiModel.getSystemModel().isC64();
       try
       {
-        Desktop.getDesktop().browse(new URI(getSiteUrl(url, title)));
+        //Use chrome if available, reuse the same tab for all sites
+        tabManager.openUrl(url, title, isC64);
       }
-      catch (IOException | URISyntaxException ex)
+      catch (Exception ex)
       {
-        ExceptionHandler.handleException(ex, "Could not open default browser");
+        //Chrome was not found, try to open in the default browser (as a new tab)
+        String searchUrl = tabManager.getSearchUrl(url, title, isC64);
+        openInDefaultBrowser(searchUrl.isEmpty() ? url : searchUrl);
       }
     });
     return item;
   }
 
-  private String getSiteUrl(String url, String gameTitle)
+  private void openInDefaultBrowser(String url)
   {
-    //Do not include gamelist views in searches   
-    if (gameTitle.length() > 0 && !uiModel.getCurrentGameDetails().getViewTag().startsWith("GIS:"))
+    try
     {
-      String searchUrl = resourcesSearchUrlMap.get(url);
-      if (searchUrl != null)
-      {
-        //Strip the string from non-alphanumeric chars and use %20 for space
-        String cleanedTitle = gameTitle.replaceAll("[^a-zA-Z0-9 ]", "") // 1. Remove non-alphanumeric (keeps single spaces)
-          .replaceAll(" {2,}", " ")        // 2. Collapse 2 or more spaces into exactly ONE space
-          .replaceAll(" ", "%20");         // 3. Turn all single spaces into %20
-        searchUrl = MessageFormat.format(searchUrl, cleanedTitle);
-        return searchUrl;
-      }
+      Desktop.getDesktop().browse(new URI(url));
     }
-    //Use original url, do not search
-    return url;
+    catch (IOException | URISyntaxException ex)
+    {
+      ExceptionHandler.handleException(ex, "Could not open default browser");
+    }
   }
 
   public void updateEditMenu()
