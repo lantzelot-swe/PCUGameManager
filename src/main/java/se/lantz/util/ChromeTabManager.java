@@ -179,18 +179,25 @@ public class ChromeTabManager
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason)
         {
-          activeTabSocket = null; // Automatically resets when closed
+          clearAtTabClose();
           return null;
         }
 
         @Override
         public void onError(WebSocket webSocket, Throwable error)
         {
-          activeTabSocket = null; // Automatically resets if Chrome crashes or force-closes
+          clearAtTabClose(); // Automatically resets if Chrome crashes or force-closes
         }
       };
 
     return client.newWebSocketBuilder().buildAsync(URI.create(wsUrl), listener).join();
+  }
+  
+  private void clearAtTabClose()
+  {
+    currentUrl = "";
+    currentSearchUrl = "";
+    activeTabSocket = null; // Automatically resets when closed
   }
 
   private void launchChrome() throws Exception
