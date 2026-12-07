@@ -246,7 +246,9 @@ public class MenuManager
     resourcesMap.put("lemon64.com", "https://www.lemon64.com/games/");
     resourcesMap.put("mobygames.com", "https://www.mobygames.com/platform/c64/");
     resourcesMap.put("retrocollector.org", "https://retrocollector.org/");
+    resourcesMap.put("archive.org (tape archive)", "https://archive.org/details/ultimatetapearchive");
     resourcesMap.put("c64.com", "https://www.c64.com/");
+    resourcesMap.put("uta.pokefinder.org (tape archive)", "https://uta.pokefinder.org/");
     resourcesMap.put("web.archive.org (Vic 20)",
                      "https://web.archive.org/web/20100530121115/http:/www.6502dude.com/cbm/vic20/arma/0to9taps.html");
     //Setup the sites that have specific search URL:s for searching on game title
@@ -261,6 +263,8 @@ public class MenuManager
     resourcesSearchUrlMap
       .put("https://retrocollector.org/",
            "https://retrocollector.org/index.php?page=1&system={1}&media=123456789ABYZ&type=0123Z&col=01234&publisher=-1&title={0}&region=-1&box=-1");
+    resourcesSearchUrlMap
+    .put("https://archive.org/details/ultimatetapearchive", "https://archive.org/details/ultimatetapearchive?tab=collection&query=title%3A%22{0}%22");
   }
 
   public void triggerExit()
@@ -369,7 +373,7 @@ public class MenuManager
       resourcesMenu.add(getResourcesItem(key, value));
     });
     //Add separator between the sites with searches and the rest.
-    resourcesMenu.add(new JSeparator(), 6);
+    resourcesMenu.add(new JSeparator(), 7);
   }
 
   private InsetsMenuItem getResourcesItem(String text, String url)
