@@ -380,7 +380,7 @@ public class MenuManager
   {
     InsetsMenuItem item = new InsetsMenuItem(text);
     item.addActionListener(e -> {
-      String title = uiModel.getCurrentGameDetails().getTitle();
+      String title = uiModel.getInfoModel().getTitle();
       boolean isC64 = uiModel.getSystemModel().isC64();
       try
       {
